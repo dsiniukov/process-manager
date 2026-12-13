@@ -314,8 +314,10 @@ suspension. [migration.md](migration.md) explains why it was replaced.
 - Windows only.
 - Built as C++17 with `_WIN32_WINNT=0x0A00` (Windows 10 API level), Unicode Win32 API,
   `/W4 /permissive- /utf-8` under MSVC.
-- CI builds and tests x64 and x86 (Win32), Debug and Release, with Visual Studio 2022
-  on the `windows-2025` GitHub runner. An x86 build running on that x64 runner tests
-  WOW64 against WOW64 only. It is not evidence that one bitness can manage the other.
+- CI builds and tests Debug and Release with Visual Studio 2026 on the `windows-2025`
+  GitHub runner (x64 and x86/Win32) and with Visual Studio 2022 on `windows-2022`
+  (x64). The presets leave the generator to CMake's default, the newest Visual Studio
+  installed. An x86 build running on an x64 runner tests WOW64 against WOW64 only. It
+  is not evidence that one bitness can manage the other.
 - Not tested: ARM64, cross-bitness attach or suspend, elevated, other-user or
   other-session processes, and Windows versions other than the CI image.

@@ -15,15 +15,21 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: MSVC ${{ matrix.arch }} ${{ matrix.config }}
-    # Windows Server 2025 image; it ships Visual Studio 2022 and CMake.
-    runs-on: windows-2025
+    name: ${{ matrix.runner }} ${{ matrix.arch }} ${{ matrix.config }}
+    # The presets use the newest Visual Studio installed on the image:
+    # windows-2025 ships Visual Studio 2026 (CMake 4.x), windows-2022 ships
+    # Visual Studio 2022 (CMake 3.31). x86 is built on the newer image only.
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        runner: [windows-2025, windows-2022]
         arch: [x64, x86]
         config: [debug, release]
+        exclude:
+          - runner: windows-2022
+            arch: x86
     steps:
       - name: Check out
         uses: actions/checkout@v7

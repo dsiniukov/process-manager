@@ -5,20 +5,20 @@
     {
       "name": "msvc-base",
       "hidden": true,
-      "generator": "Visual Studio 17 2022",
+      "description": "No generator is set, so CMake picks its default on Windows: the newest Visual Studio it finds (VS 2026 needs CMake 4.2 or newer).",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
     },
     {
       "name": "msvc-x64",
       "inherits": "msvc-base",
-      "displayName": "Visual Studio 2022, x64",
+      "displayName": "Visual Studio (newest installed), x64",
       "architecture": { "value": "x64", "strategy": "set" }
     },
     {
       "name": "msvc-x86",
       "inherits": "msvc-base",
-      "displayName": "Visual Studio 2022, x86 (Win32)",
+      "displayName": "Visual Studio (newest installed), x86 (Win32)",
       "architecture": { "value": "Win32", "strategy": "set" }
     }
   ],

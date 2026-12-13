@@ -52,7 +52,7 @@ It has no releases and no packaging.
 ## Limitations
 
 - **Windows only.** The implementation uses the Win32 process API. It builds with
-  MSVC (Visual Studio 2022 is what CI uses) at the Windows 10 API level.
+  MSVC (CI uses Visual Studio 2026 and 2022) at the Windows 10 API level.
 - **Exit classification is a heuristic.**
   - Exit code `0` is `Success`.
   - Codes `0xC0000000`–`0xFFFFFFFF` are `AbnormalTermination`, which is what unhandled
@@ -89,10 +89,11 @@ threading, callbacks, ownership, restart policy and errors.
 Prerequisites:
 
 - Windows 10 or 11.
-- Visual Studio 2022 with the **Desktop development with C++** workload (MSVC v143 and
-  a Windows SDK).
-- CMake 3.21 or newer on `PATH`. Visual Studio's bundled CMake is available in
-  "Developer PowerShell for VS 2022", or install it with `winget install Kitware.CMake`.
+- Visual Studio 2022 or 2026 with the **Desktop development with C++** workload (MSVC
+  and a Windows SDK).
+- CMake 3.21 or newer on `PATH`; Visual Studio 2026 needs CMake 4.2 or newer. Visual
+  Studio's bundled CMake is available in its Developer PowerShell, or install CMake
+  with `winget install Kitware.CMake`.
 - Git.
 
 From a fresh clone, in PowerShell:
@@ -101,7 +102,7 @@ From a fresh clone, in PowerShell:
 git clone https://github.com/dsiniukov/process-manager.git
 cd process-manager
 
-cmake --preset msvc-x64                 # configure (Visual Studio 17 2022 generator, x64)
+cmake --preset msvc-x64                 # configure (newest Visual Studio found, x64)
 cmake --build --preset msvc-x64-debug   # build Debug
 ctest --preset msvc-x64-debug           # run unit + integration tests
 
@@ -111,6 +112,10 @@ ctest --preset msvc-x64-release
 
 For a 32-bit (x86) build, use the `msvc-x86` presets instead: `cmake --preset msvc-x86`,
 then `msvc-x86-debug` or `msvc-x86-release`. Build trees go to `build/<preset>/`.
+
+The presets do not name a Visual Studio version, so CMake uses the newest one it finds.
+To pick one, set the generator before the first configure, for example
+`$env:CMAKE_GENERATOR = "Visual Studio 17 2022"`.
 
 Other generators such as Ninja also work from a Developer PowerShell
 (`cmake -S . -B build/ninja -G Ninja -DCMAKE_BUILD_TYPE=Release`), but CI does not
@@ -125,10 +130,11 @@ CMake options:
 | `PM_WARNINGS_AS_ERRORS` | `OFF` | `/WX` (CI turns it on). |
 | `PM_BUILD_DOCS` | `OFF` | Add a `pm_docs` target that runs Doxygen on the public headers (needs Doxygen). |
 
-**Why C++17 and VS 2022:** the code needs `std::optional`, `std::string_view` and
-`std::filesystem`, and C++17's guaranteed copy elision. Nothing requires C++20. Visual
-Studio 2022 is the toolchain CI uses (the `windows-2025` runner). Other C++17
-compilers for Windows may work but are not tested.
+**Why C++17 and these Visual Studio versions:** the code needs `std::optional`,
+`std::string_view` and `std::filesystem`, and C++17's guaranteed copy elision. Nothing
+requires C++20. Visual Studio 2026 and 2022 are the toolchains on GitHub's
+`windows-2025` and `windows-2022` runners, so CI tests both. Other C++17 compilers for
+Windows may work but are not tested.
 
 ## Example
 
@@ -232,8 +238,10 @@ Run a subset directly:
 to `master`, on pull requests and on manual dispatch. It uses read-only permissions and
 needs no secrets.
 
-- **Runner:** `windows-2025` with Visual Studio 2022.
-- **Matrix:** x64 and x86, Debug and Release.
+- **Runners:** `windows-2025` (Visual Studio 2026, CMake 4.x) and `windows-2022`
+  (Visual Studio 2022, CMake 3.31).
+- **Matrix:** x64 Debug and Release on both runners; x86 Debug and Release on
+  `windows-2025`.
 - **Steps per entry:** configure with warnings as errors, build, run CTest, then run
   the demo.
 
@@ -243,9 +251,11 @@ The badge at the top shows the real result of the latest run on `master`.
 
 What has been checked so far, during the 2026 refactor:
 
-- **MSVC build and Windows test runs: not yet run.** The refactor was done on macOS
-  without a Windows machine, and the CI workflow had not run yet. Treat the CI badge as
-  the source of truth.
+- **MSVC build and Windows test runs: not confirmed yet.** The refactor was done on
+  macOS without a Windows machine. The first CI run stopped at the configure step: the
+  presets asked for Visual Studio 2022, and the `windows-2025` image ships only Visual
+  Studio 2026. The presets no longer name a version. Treat the CI badge as the source
+  of truth.
 - **Cross-compilation:** every target (library, demo, tests, child) was compiled and
   linked for x64 (Debug) and x86 (Release) with clang (zig 0.17, MinGW-w64 headers) and
   `-Wall -Wextra -Wpedantic -Werror`. This checks compilation only.
@@ -257,8 +267,9 @@ What has been checked so far, during the 2026 refactor:
 ## Troubleshooting
 
 - **"Could not find any instance of Visual Studio"** when configuring: install the
-  *Desktop development with C++* workload, or use another generator from a Developer
-  PowerShell.
+  *Desktop development with C++* workload. For Visual Studio 2026, use CMake 4.2 or
+  newer; older versions do not know it. Delete `build/<preset>` after changing the
+  generator.
 - **No presets listed / preset not found:** the presets only apply on a Windows host.
   `cmake --list-presets` must be run from the repository root.
 - **An integration test reports `ERROR_ACCESS_DENIED`:** security software may block
