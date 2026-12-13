@@ -1,0 +1,33 @@
+# CMake build trees (the presets use build/<preset>)
+/build/
+/out/
+CMakeUserPresets.json
+
+# Visual Studio / VS Code local state
+.vs/
+.vscode/
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+ipch/
+
+# MSBuild/compiler output that was committed by mistake in the 2014 tree
+[Dd]ebug/
+[Rr]elease/
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.tlog
+*.exe
+*.lib
+*.exp
+
+# Logs written by the example or by local experiments
+*.log
+
+# macOS
+.DS_Store

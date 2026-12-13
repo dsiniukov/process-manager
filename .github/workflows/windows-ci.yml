@@ -1,0 +1,50 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: MSVC ${{ matrix.arch }} ${{ matrix.config }}
+    # Windows Server 2025 image; it ships Visual Studio 2022 and CMake.
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+        config: [debug, release]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Tool versions
+        run: cmake --version
+
+      - name: Configure
+        run: cmake --preset msvc-${{ matrix.arch }} -DPM_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build --preset msvc-${{ matrix.arch }}-${{ matrix.config }}
+
+      - name: Test
+        run: ctest --preset msvc-${{ matrix.arch }}-${{ matrix.config }}
+
+      - name: Run the example
+        run: |
+          $config = if ('${{ matrix.config }}' -eq 'debug') { 'Debug' } else { 'Release' }
+          & "build/msvc-${{ matrix.arch }}/$config/process_manager_demo.exe" --log "$env:RUNNER_TEMP/demo.log"
+          if ($LASTEXITCODE -ne 0) { throw "demo exited with $LASTEXITCODE" }
+          Get-Content "$env:RUNNER_TEMP/demo.log"
